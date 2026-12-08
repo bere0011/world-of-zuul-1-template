@@ -237,6 +237,56 @@ private boolean processCommand(Command command)
 - 新增类：`Item`、`Player`、`LookCommand`、`BackCommand`、`TakeCommand`、`DropCommand`、`ItemsCommand`、`EatCommand`（加上第二章的 `CommandAction` 接口及 `HelpCommand`/`GoCommand`/`QuitCommand`）。
 - 当前可用命令：`go`、`look`、`back`、`take`、`drop`、`items`、`eat`、`help`、`quit`。
 
-## 四、单元测试（待补充）
+## 四、单元测试
 
-> 此部分将在后续阶段完成。
+针对前面改进和扩充的功能，我为项目搭建了单元测试，覆盖核心逻辑类，确保改动没有破坏原有功能、新功能行为正确。
+
+### 4.1 测试框架与项目结构
+
+- 选用 **JUnit 4** 作为单元测试框架（`4.13.2`，兼容当前的 Java 8）。
+- 用 **Maven** 管理依赖和运行测试（在项目根目录新增了 `pom.xml`）。为了不搬移已有源码，`pom.xml` 里把源码目录指向现有的 `src/`，测试源码放在新建的 `test/` 目录，包结构与源码一一对应（`test/cn/edu/whut/sept/zuul/`）。
+- 考虑到国内访问 Maven Central 可能较慢，在 `pom.xml` 里加了阿里云仓库作为兜底，保证依赖能正常下载。
+
+### 4.2 如何运行测试
+
+在项目根目录下执行：
+
+```bash
+mvn test
+```
+
+或者直接双击根目录下的 `run-tests.cmd`（Windows）一键运行。测试结果会在控制台输出，例如：
+
+```
+Tests run: 25, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+```
+
+### 4.3 测试覆盖内容
+
+共编写了 7 个测试类、25 个测试用例，覆盖以下类和功能点：
+
+| 测试类 | 被测类 | 覆盖内容 |
+| --- | --- | --- |
+| `ItemTest` | `Item` | 名称/描述/重量的读取，`toString()` 格式 |
+| `RoomTest` | `Room` | 出口的设置与获取、长短描述、物品的添加/移除/展示、空房间提示 |
+| `CommandTest` | `Command` | 已知命令、缺第二词、未知命令三种情况的判断 |
+| `CommandWordsTest` | `CommandWords` | 所有合法命令能被识别，非法/空/`null` 命令被拒绝 |
+| `PlayerTest` | `Player` | 初始状态、拾取与丢弃、负重上限拦截、负重累计、吃饼干提升上限并解锁超重物品 |
+| `GameTest` | `Game` | 初始房间为 outside、`go east` 移动到 theater、撞墙不移动且不记录历史、无历史时 `back` 不动 |
+| `ParserTest` | `Parser` | 通过重定向标准输入，验证合法命令、未知命令、缺第二词的解析结果 |
+
+这些测试重点覆盖了**容易出错的逻辑分支**：比如负重刚好等于上限、超重被拒、吃饼干前后能否拿起重物品、无效移动不污染回退历史等。
+
+### 4.4 测试结果
+
+本地执行 `mvn test`，全部 25 个用例通过：
+
+```
+Tests run: 25, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+```
+
+### 4.5 遇到的问题与解决
+
+项目路径中包含中文（`软件工程实践`），首次运行时 `maven-compiler-plugin` 在写入增量编译的状态文件（`target/maven-status/.../inputFiles.lst`）时失败。解决办法是在 `pom.xml` 的编译插件配置里关闭增量编译（`<useIncrementalCompilation>false</useIncrementalCompilation>`），项目规模小，全量编译几乎不影响速度，但避开了这个路径编码问题，之后 `mvn test` 可稳定运行。
