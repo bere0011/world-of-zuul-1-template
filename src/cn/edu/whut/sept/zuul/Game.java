@@ -15,12 +15,14 @@ package cn.edu.whut.sept.zuul;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Random;
 import java.util.Stack;
 
 public class Game
 {
     private Parser parser;
-    private Room currentRoom;
+    // 玩家对象，持有当前房间、背包和负重信息
+    private Player player;
     // 命令词 -> 命令执行对象 的映射，用来分派命令，替代原来一长串 if-else
     private Map<String, CommandAction> commands;
     // 记录玩家走过的房间历史，供 back 命令逐层回退
@@ -31,10 +33,11 @@ public class Game
      */
     public Game()
     {
-        createRooms();
+        Room startRoom = createRooms();
         parser = new Parser();
         initCommands();
         roomHistory = new Stack<>();
+        player = new Player("Hero", startRoom);
     }
 
     /**
@@ -51,13 +54,17 @@ public class Game
         commands.put("go", new GoCommand(this));
         commands.put("look", new LookCommand(this));
         commands.put("back", new BackCommand(this));
+        commands.put("take", new TakeCommand(this));
+        commands.put("drop", new DropCommand(this));
+        commands.put("items", new ItemsCommand(this));
+        commands.put("eat", new EatCommand(this));
         commands.put("quit", new QuitCommand());
     }
 
     /**
      * 创建所有房间对象并连接其出口用以构建迷宫.
      */
-    private void createRooms()
+    private Room createRooms()
     {
         Room outside, theater, pub, lab, office;
 
@@ -86,8 +93,15 @@ public class Game
         outside.addItem(new Item("map", "a campus map", 1));
         pub.addItem(new Item("beer", "a cold beer", 2));
         lab.addItem(new Item("notebook", "a notebook", 1));
+        // 一台很重的电脑，超过默认负重上限，用来演示负重限制
+        lab.addItem(new Item("computer", "a heavy computer", 12));
 
-        currentRoom = outside;  // start game outside
+        // 把魔法饼干随机放到某个房间里
+        Room[] allRooms = { outside, theater, pub, lab, office };
+        int randomIndex = new Random().nextInt(allRooms.length);
+        allRooms[randomIndex].addItem(new Item("cookie", "a magic cookie", 1));
+
+        return outside;  // 游戏从 outside 开始
     }
 
     /**
@@ -118,7 +132,7 @@ public class Game
         System.out.println("World of Zuul is a new, incredibly boring adventure game.");
         System.out.println("Type 'help' if you need help.");
         System.out.println();
-        System.out.println(currentRoom.getLongDescription());
+        System.out.println(player.getCurrentRoom().getLongDescription());
     }
 
     /**
@@ -153,7 +167,7 @@ public class Game
      */
     Room getCurrentRoom()
     {
-        return currentRoom;
+        return player.getCurrentRoom();
     }
 
     /**
@@ -162,7 +176,16 @@ public class Game
      */
     void setCurrentRoom(Room room)
     {
-        currentRoom = room;
+        player.setCurrentRoom(room);
+    }
+
+    /**
+     * 获取玩家对象，供各个命令类操作玩家的背包和负重.
+     * @return 玩家对象
+     */
+    Player getPlayer()
+    {
+        return player;
     }
 
     /**
@@ -171,7 +194,7 @@ public class Game
      */
     void recordRoomHistory()
     {
-        roomHistory.push(currentRoom);
+        roomHistory.push(player.getCurrentRoom());
     }
 
     /**
