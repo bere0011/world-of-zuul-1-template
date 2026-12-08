@@ -126,9 +126,68 @@ classDiagram
 
 ---
 
-## 二、设计改进（待补充）
+## 二、设计改进：命令分派的重构
 
-> 此部分将在后续阶段完成：对 `processCommand()` 的 `if-else` 命令分派进行命令模式重构等。
+### 2.1 原设计的问题
+
+原来的 `Game.processCommand()` 方法用一长串 `if-else` 来判断命令词并分派到不同的处理方法：
+
+```java
+if (commandWord.equals("help")) {
+    printHelp();
+}
+else if (commandWord.equals("go")) {
+    goRoom(command);
+}
+else if (commandWord.equals("quit")) {
+    wantToQuit = quit(command);
+}
+```
+
+这种写法的问题是：**每加一个新命令，就得在这串 `if-else` 里再加一个分支**。命令一多，这个方法会越来越臃肿，而且所有命令的逻辑都堆在 `Game` 类里，`Game` 的职责越来越重，不符合面向对象“单一职责”和“开闭原则”（对扩展开放、对修改关闭）。
+
+### 2.2 改进思路：命令模式
+
+引入**命令模式（Command Pattern）**，把每条命令的处理逻辑单独封装成一个类，让 `Game` 只负责“找到对应命令并执行”，不再关心每条命令具体做什么。
+
+具体做法：
+
+1. 新建一个命令接口 `CommandAction`，里面只有一个方法 `boolean execute(Command command)`，返回值表示是否要结束游戏。
+2. 为每条命令建一个实现类：`HelpCommand`、`GoCommand`、`QuitCommand`，把原来 `printHelp()`、`goRoom()`、`quit()` 的逻辑分别搬进去。
+3. 在 `Game` 里用一个 `Map<String, CommandAction>` 保存“命令词 → 命令对象”的映射，在构造时注册所有命令。
+4. `processCommand()` 改成：根据命令词从 Map 里取出命令对象，调用它的 `execute()`。
+
+重构后的 `processCommand()`：
+
+```java
+private boolean processCommand(Command command)
+{
+    if(command.isUnknown()) {
+        System.out.println("I don't know what you mean...");
+        return false;
+    }
+
+    CommandAction action = commands.get(command.getCommandWord());
+    if(action == null) {
+        System.out.println("I don't know what you mean...");
+        return false;
+    }
+
+    return action.execute(command);
+}
+```
+
+### 2.3 改进效果
+
+- `processCommand()` 不再随命令增多而膨胀，加新命令时**不用改这个方法**。
+- 每条命令的逻辑独立在自己的类里，`Game` 不再堆砌各种命令的具体实现，职责更清晰。
+- 以后新增命令只需两步：新建一个实现 `CommandAction` 的类，在 `Game.initCommands()` 里 `put` 一行（同时把命令词加到 `CommandWords.validCommands` 里供解析器识别）。
+
+> 说明：目前命令词还需要同时在 `CommandWords.validCommands` 里登记，因为解析器 `Parser` 要靠它判断输入是否为合法命令。这是一处可以继续优化的点——后续可以让命令列表和命令对象的注册统一由一个地方维护，进一步减少重复。
+
+### 2.4 验证
+
+重构后对游戏进行了冒烟测试，输入 `go east`、`help`、`quit`，行为与重构前完全一致：能正常移动、打印帮助、退出游戏，说明重构没有破坏原有功能。
 
 ## 三、功能扩充（待补充）
 
