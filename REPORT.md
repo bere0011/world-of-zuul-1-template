@@ -189,9 +189,53 @@ private boolean processCommand(Command command)
 
 重构后对游戏进行了冒烟测试，输入 `go east`、`help`、`quit`，行为与重构前完全一致：能正常移动、打印帮助、退出游戏，说明重构没有破坏原有功能。
 
-## 三、功能扩充（待补充）
+## 三、功能扩充
 
-> 此部分将在后续阶段完成。
+在原来“只能在房间之间移动”的基础上，又扩充了三项功能：物品系统、可多层回退的 `back` 命令、以及带背包和负重的玩家系统。所有新命令都复用了第二章重构好的命令模式（实现 `CommandAction` 接口，再在 `Game.initCommands()` 里注册），所以没有再往 `processCommand()` 里加 `if-else`。
+
+### 3.1 物品系统 + look 命令
+
+- **新增类 `Item`**：每个物品有名称（用于命令匹配，如 `map`）、描述（如 `a campus map`）和重量。
+- **修改类 `Room`**：增加一个 `List<Item>` 字段存放房间里的物品，并提供 `addItem`、`removeItem`、`getItems`、`getItemsDescription` 等方法。
+- **新增命令 `look`（`LookCommand`）**：查看当前房间的描述、出口，以及房间里的所有物品。
+
+在 `createRooms()` 里给几个房间放了示例物品：outside 有地图，pub 有啤酒，lab 有笔记本和一台很重的电脑。
+
+**验证**：输入 `look` 能正确列出房间内物品；移动到别的房间再 `look`，显示的物品随之变化。
+
+### 3.2 back 命令（多层回退）
+
+**思路**：在 `Game` 里维护一个 `Stack<Room>` 房间历史栈。玩家每次用 `go` 成功移动时，把移动前的房间压入栈；执行 `back` 时从栈里弹出上一个房间并回去。这样可以重复 `back`，一直退回到起点；栈空时（已在起点）给出提示，不再回退。
+
+- 只有成功移动才记录历史（撞墙的 `There is no door!` 不计入）。
+- `back` 本身不往历史里压栈，避免来回 `go`/`back` 把栈搞乱。
+
+**验证**：`go east` → `back` 回到 outside → 再 `back` 提示“已在起点”；走远路（outside→lab→office）后连续 `back` 能逐层退回 outside。
+
+### 3.3 玩家系统：Player 类 + 背包 + 负重 + 魔法饼干
+
+- **新增类 `Player`**：保存玩家姓名、当前所在房间、背包（`List<Item>`）和负重上限（默认 10kg）。提供拿取判断 `canTake`、已携带重量 `getCarriedWeight`、剩余负重 `getFreeWeight` 等方法。
+- `Game` 原来直接持有 `currentRoom`，现在改为持有一个 `player` 对象，`getCurrentRoom()` / `setCurrentRoom()` 都委托给 `player`，这样 `GoCommand`、`LookCommand`、`BackCommand` 不用改。
+
+**新增命令**：
+
+| 命令 | 作用 |
+| --- | --- |
+| `take <物品>` | 从当前房间捡起物品。拿之前检查是否超过负重上限，超重则拒绝并提示还能拿多少 |
+| `drop <物品>` | 把背包里的物品丢到当前房间 |
+| `items` | 查看背包内容和当前负重，例如 `Carrying 12/15kg.` |
+| `eat cookie` | 吃掉魔法饼干，负重上限 +5kg |
+
+**魔法饼干**：游戏开始时用 `Random` 把一块魔法饼干随机放到某个房间里。玩家要先找到它（`look` 查看、`take cookie` 捡起），再 `eat cookie` 才能提升负重。
+
+为了演示负重限制，lab 里放了一台 12kg 的电脑，超过默认 10kg 上限——没吃饼干时 `take computer` 会被拒绝；找到并吃掉饼干后（上限变成 15kg）就能拿起。
+
+**验证**：完整跑通了“遍历房间找到饼干 → 吃掉 → 负重上限 10→15 → 拿起 12kg 电脑 → `items` 显示 12/15kg”的流程；也验证了未吃饼干时拿电脑会被正确拒绝。
+
+### 3.4 扩充后的类与命令一览
+
+- 新增类：`Item`、`Player`、`LookCommand`、`BackCommand`、`TakeCommand`、`DropCommand`、`ItemsCommand`、`EatCommand`（加上第二章的 `CommandAction` 接口及 `HelpCommand`/`GoCommand`/`QuitCommand`）。
+- 当前可用命令：`go`、`look`、`back`、`take`、`drop`、`items`、`eat`、`help`、`quit`。
 
 ## 四、单元测试（待补充）
 
