@@ -33,6 +33,8 @@ public class GoCommand implements CommandAction
             System.out.println("There is no door!");
         }
         else {
+            // 移动成功，先把当前房间记到历史里，之后才能用 back 退回来
+            game.recordRoomHistory();
             game.setCurrentRoom(nextRoom);
             System.out.println(nextRoom.getLongDescription());
         }

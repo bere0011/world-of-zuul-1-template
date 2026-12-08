@@ -15,6 +15,7 @@ package cn.edu.whut.sept.zuul;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Stack;
 
 public class Game
 {
@@ -22,6 +23,8 @@ public class Game
     private Room currentRoom;
     // 命令词 -> 命令执行对象 的映射，用来分派命令，替代原来一长串 if-else
     private Map<String, CommandAction> commands;
+    // 记录玩家走过的房间历史，供 back 命令逐层回退
+    private Stack<Room> roomHistory;
 
     /**
      * 创建游戏并初始化内部数据和解析器.
@@ -31,6 +34,7 @@ public class Game
         createRooms();
         parser = new Parser();
         initCommands();
+        roomHistory = new Stack<>();
     }
 
     /**
@@ -46,6 +50,7 @@ public class Game
         commands.put("help", new HelpCommand(this));
         commands.put("go", new GoCommand(this));
         commands.put("look", new LookCommand(this));
+        commands.put("back", new BackCommand(this));
         commands.put("quit", new QuitCommand());
     }
 
@@ -158,6 +163,34 @@ public class Game
     void setCurrentRoom(Room room)
     {
         currentRoom = room;
+    }
+
+    /**
+     * 把当前房间压入历史栈，供 back 命令回退时使用.
+     * 只有真正成功移动房间时才调用（没门的移动不算）.
+     */
+    void recordRoomHistory()
+    {
+        roomHistory.push(currentRoom);
+    }
+
+    /**
+     * 是否还有可以回退的房间（即是否不在起点）.
+     * @return 有历史返回 true
+     */
+    boolean hasRoomHistory()
+    {
+        return !roomHistory.isEmpty();
+    }
+
+    /**
+     * 弹出并返回上一个待过的房间.
+     * 调用前应先用 hasRoomHistory() 判断是否有历史.
+     * @return 上一个房间
+     */
+    Room popRoomHistory()
+    {
+        return roomHistory.pop();
     }
 
     /**
