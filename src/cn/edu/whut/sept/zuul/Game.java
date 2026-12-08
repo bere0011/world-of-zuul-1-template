@@ -45,6 +45,7 @@ public class Game
         commands = new HashMap<>();
         commands.put("help", new HelpCommand(this));
         commands.put("go", new GoCommand(this));
+        commands.put("look", new LookCommand(this));
         commands.put("quit", new QuitCommand());
     }
 
@@ -75,6 +76,11 @@ public class Game
         lab.setExit("east", office);
 
         office.setExit("west", lab);
+
+        // 在部分房间里放一些物品，用来演示 look 命令
+        outside.addItem(new Item("map", "a campus map", 1));
+        pub.addItem(new Item("beer", "a cold beer", 2));
+        lab.addItem(new Item("notebook", "a notebook", 1));
 
         currentRoom = outside;  // start game outside
     }

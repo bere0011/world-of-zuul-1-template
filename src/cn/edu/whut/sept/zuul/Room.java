@@ -10,6 +10,8 @@ package cn.edu.whut.sept.zuul;
 
 import java.util.Set;
 import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Room
 {
@@ -17,6 +19,8 @@ public class Room
     private String description;
     // 存放该房间的所有出口：键是方向，值是该方向通向的房间
     private HashMap<String, Room> exits;
+    // 存放在这个房间里的所有物品
+    private List<Item> items;
 
     /**
      * 构造一个房间，初始化它的描述并创建一个空的出口集合。
@@ -26,6 +30,7 @@ public class Room
     {
         this.description = description;
         exits = new HashMap<>();
+        items = new ArrayList<>();
     }
 
     /**
@@ -78,5 +83,57 @@ public class Room
     public Room getExit(String direction)
     {
         return exits.get(direction);
+    }
+
+    /**
+     * 往这个房间里放一个物品。
+     * @param item 要放入的物品
+     */
+    public void addItem(Item item)
+    {
+        items.add(item);
+    }
+
+    /**
+     * 获取这个房间里的所有物品。
+     * @return 物品列表
+     */
+    public List<Item> getItems()
+    {
+        return items;
+    }
+
+    /**
+     * 根据物品名称，从房间里拿走一个物品并返回。
+     * 如果房间里没有这个名称的物品，则返回 null。
+     * @param name 物品名称
+     * @return 被拿走的物品；不存在则返回 null
+     */
+    public Item removeItem(String name)
+    {
+        for (Item item : items) {
+            if (item.getName().equals(name)) {
+                items.remove(item);
+                return item;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 生成房间内所有物品的展示文字。
+     * 房间为空时返回提示语。
+     * @return 物品的展示文字
+     */
+    public String getItemsDescription()
+    {
+        if (items.isEmpty()) {
+            return "This room contains no items.";
+        }
+        StringBuilder sb = new StringBuilder("Items in this room:");
+        for (Item item : items) {
+            sb.append("\n  ").append(item.toString());
+        }
+        return sb.toString();
     }
 }
