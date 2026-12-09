@@ -122,8 +122,6 @@ classDiagram
     Room "1" --> "*" Room : 出口邻接房间
 ```
 
-> 说明：实线箭头表示关联/组合关系（持有或创建），虚线箭头表示依赖关系（使用）。`Room` 与自身的连线表示通过 `exits` 字典形成的房间间自关联。
-
 ---
 
 ## 二、设计改进：命令分派的重构
@@ -228,9 +226,15 @@ private boolean processCommand(Command command)
 
 **魔法饼干**：游戏开始时用 `Random` 把一块魔法饼干随机放到某个房间里。玩家要先找到它（`look` 查看、`take cookie` 捡起），再 `eat cookie` 才能提升负重。
 
+![查看房间物品并捡起魔法饼干](images/截图1_查看房间与魔法饼干.png)
+
 为了演示负重限制，lab 里放了一台 12kg 的电脑，超过默认 10kg 上限——没吃饼干时 `take computer` 会被拒绝；找到并吃掉饼干后（上限变成 15kg）就能拿起。
 
+![实验室里的笔记本和 12kg 的电脑](images/截图2_实验室里的重型电脑.png)
+
 **验证**：完整跑通了“遍历房间找到饼干 → 吃掉 → 负重上限 10→15 → 拿起 12kg 电脑 → `items` 显示 12/15kg”的流程；也验证了未吃饼干时拿电脑会被正确拒绝。
+
+![吃饼干前后负重对比](images/截图3_吃饼干前后负重对比.png)
 
 ### 3.4 扩充后的类与命令一览
 
@@ -255,7 +259,7 @@ private boolean processCommand(Command command)
 mvn test
 ```
 
-或者直接双击根目录下的 `run-tests.cmd`（Windows）一键运行。测试结果会在控制台输出，例如：
+或者直接双击根目录下的 `run-tests.cmd`一键运行。测试结果会在控制台输出，例如：
 
 ```
 Tests run: 25, Failures: 0, Errors: 0, Skipped: 0
@@ -290,3 +294,31 @@ BUILD SUCCESS
 ### 4.5 遇到的问题与解决
 
 项目路径中包含中文（`软件工程实践`），首次运行时 `maven-compiler-plugin` 在写入增量编译的状态文件（`target/maven-status/.../inputFiles.lst`）时失败。解决办法是在 `pom.xml` 的编译插件配置里关闭增量编译（`<useIncrementalCompilation>false</useIncrementalCompilation>`），项目规模小，全量编译几乎不影响速度，但避开了这个路径编码问题，之后 `mvn test` 可稳定运行。
+
+## 五、总结
+
+### 5.1 完成情况
+
+这次实训的几项任务都做完了，简单过一遍：
+
+- 样例工程分析：第一章写了每个类负责什么、类之间是什么关系，画了 Mermaid 类图。
+- 代码标注：src 下所有类都按 Javadoc 格式补了注释，另外加了 package-info.java 说明包。
+- 设计改进：第二章，把 Game.processCommand() 里的一串 if-else 改成了命令模式。
+- 功能扩充：做了三项，物品系统加 look 命令、可以逐层回退的 back 命令、Player 类加背包负重和魔法饼干。
+- 单元测试：用 Maven 和 JUnit 4 写了 25 个用例，mvn test 跑下来全部通过。
+
+### 5.2 踩到的坑
+
+- Mermaid 类图一开始显示不出来。后来发现 exits 字段写成 HashMap<String, Room>，泛型里的逗号 Mermaid 解析不了，改成只写 HashMap 就正常了。
+- 项目路径里带中文，mvn 编译时写 target 下的状态文件失败，在 pom.xml 里关掉增量编译就好了。
+- git push 经常卡在连不上 github.com，开代理之后才推上去，本地提交没受影响。
+- Windows 上 git add 会提示 LF 转 CRLF，第一次看到以为出错了，其实不影响文件内容。
+- 在 IDEA 里改完文件有时弹“文件缓存冲突”，要选“加载文件系统更改”，选另一个会把磁盘上改好的代码覆盖回旧版本。
+
+### 5.3 一些感受
+
+命令模式这块印象最深。原来 processCommand 就是一串 if-else，看着能跑，但每加一个命令都得回去改它。换掉之后，新增命令只要写一个类，再在 Game.initCommands() 里注册一行，processCommand 不用动。这点比课本上讲的开闭原则直观多了。
+
+写单元测试也让我改了不少代码。有些边界情况自己写的时候没当回事，比如负重正好等于上限算不算超重、撞墙的移动要不要记进 back 的历史，写测试的时候一条条跑才确认下来。后面每次改完跑一遍 mvn test，心里比较有底。
+
+还有就是提交习惯。以前写作业都是最后打个压缩包交上去，这次按阶段分开提交，回头查某一步改了什么方便很多。Javadoc 注释写起来有点繁琐，但过几天再看自己的代码，确实好懂不少。
